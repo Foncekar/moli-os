@@ -307,13 +307,15 @@ fn kind_of(metadata: &Metadata) -> Option<Kind> {
     }
 }
 
-/// The unit, when the server gives one. zwave-js spells Lux the long way; the
-/// rest of the symbols already match [`Unit`]'s table.
+/// The unit, when the server gives one. zwave-js spells Lux the long way (both
+/// `Lux` and `lux` appear in a real state); the rest of the symbols already
+/// match [`Unit`]'s table.
 fn unit_of(metadata: &Metadata) -> Option<Unit> {
     let raw = metadata.unit.as_deref()?.trim();
-    let symbol = match raw {
-        "Lux" => "lx",
-        other => other,
+    let symbol = if raw.eq_ignore_ascii_case("lux") {
+        "lx"
+    } else {
+        raw
     };
     Unit::parse(symbol)
 }
@@ -533,6 +535,22 @@ mod tests {
         let battery = point(sensor, "battery.level");
         assert_eq!(battery.unit, Some(Unit::Percent));
         assert_eq!(battery.semantic, Semantic::Battery);
+    }
+
+    #[test]
+    fn lux_is_a_unit_whichever_way_zwave_js_spells_it() {
+        // zwave-js writes `Lux` for a Multilevel Sensor and `lux` for a
+        // Configuration value; both mean the same unit to Moli.
+        let capital = Metadata {
+            unit: Some("Lux".to_owned()),
+            ..Metadata::default()
+        };
+        let lower = Metadata {
+            unit: Some("lux".to_owned()),
+            ..Metadata::default()
+        };
+        assert_eq!(unit_of(&capital), Some(Unit::Lux));
+        assert_eq!(unit_of(&lower), Some(Unit::Lux));
     }
 
     #[test]
