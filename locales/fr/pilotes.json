@@ -527,5 +527,20 @@
   "pilotes.solarman.lecture_seule": "l'onduleur se lit seulement, il ne se commande pas",
   "pilotes.solarman.fuseau_inconnu": "fuseau horaire inconnu : « {timezone} » (exemple : Europe/Paris)",
   "pilotes.solarman.numero_inconnu": "numéro de série de l'enregistreur inconnu : {host} ne répond pas à la découverte (de nuit, l'onduleur dort) ; le donner dans l'option « serial » (étiquette de l'enregistreur ou application Solarman)",
-  "pilotes.solarman.pas_un_micro": "l'appareil derrière cet enregistreur n'est pas un micro-onduleur Deye : pas encore pris en charge"
+  "pilotes.solarman.pas_un_micro": "l'appareil derrière cet enregistreur n'est pas un micro-onduleur Deye : pas encore pris en charge",
+  "pilotes.zwave.noeud": "Nœud {id}",
+  "pilotes.zwave.marche_arret": "Marche/arrêt",
+  "pilotes.zwave.luminosite": "Luminosité",
+  "pilotes.zwave.puissance": "Puissance",
+  "pilotes.zwave.energie": "Énergie",
+  "pilotes.zwave.temperature": "Température",
+  "pilotes.zwave.humidite": "Humidité",
+  "pilotes.zwave.eclairement": "Éclairement",
+  "pilotes.zwave.pile": "Pile",
+  "pilotes.zwave.mouvement": "Mouvement",
+  "pilotes.zwave.fumee": "Fumée",
+  "pilotes.zwave.fuite_eau": "Fuite d'eau",
+  "pilotes.zwave.contact": "Contact",
+  "pilotes.zwave.sabotage": "Sabotage",
+  "pilotes.zwave.mesure": "Mesure"
 }
