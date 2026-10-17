@@ -1,0 +1,16 @@
+[package]
+name = "moli-zwave"
+description = "Moli OS driver for Z-Wave: every Z-Wave device zwave-js-server reports, through its values."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+moli-core.workspace = true
+moli-i18n.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
