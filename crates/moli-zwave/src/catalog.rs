@@ -214,7 +214,10 @@ fn is_recognized(command_class: &str, property: &str) -> bool {
     matches!(
         (command_class, property),
         ("Binary Switch" | "Multilevel Switch", "currentValue")
-            | ("Meter" | "Multilevel Sensor" | "Battery" | "Notification", _)
+            | (
+                "Meter" | "Multilevel Sensor" | "Battery" | "Notification",
+                _
+            )
     )
 }
 
@@ -418,7 +421,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no point {key} in {}", device.id))
     }
 
-    fn event(payload: Json) -> Event {
+    fn event(payload: &Json) -> Event {
         let message: Message =
             serde_json::from_value(json!({"type": "event", "event": payload})).unwrap();
         let Message::Event(envelope) = message else {
@@ -612,7 +615,7 @@ mod tests {
 
     #[test]
     fn a_value_update_becomes_a_native_update() {
-        let dimmer = event(json!({
+        let dimmer = event(&json!({
             "source": "node", "event": "value updated", "nodeId": 10,
             "args": {"commandClassName": "Multilevel Switch", "commandClass": 38,
                      "endpoint": 0, "property": "currentValue", "newValue": 42},
@@ -626,7 +629,7 @@ mod tests {
             ))
         );
 
-        let on = event(json!({
+        let on = event(&json!({
             "source": "node", "event": "value updated", "nodeId": 10,
             "args": {"commandClassName": "Binary Switch", "property": "currentValue",
                      "newValue": true},
@@ -634,7 +637,7 @@ mod tests {
         assert_eq!(apply_event(&on).unwrap().2, Value::Bool(true));
 
         // A trait whose property key tells kWh from W.
-        let kwh = event(json!({
+        let kwh = event(&json!({
             "source": "node", "event": "value updated", "nodeId": 10,
             "args": {"commandClassName": "Meter", "property": "value",
                      "propertyKey": 65537, "propertyKeyName": "Electric_kWh_Consumed",
@@ -653,19 +656,19 @@ mod tests {
     #[test]
     fn events_moli_does_not_map_are_dropped() {
         // `targetValue` is a command, not the reported state.
-        let command = event(json!({
+        let command = event(&json!({
             "source": "node", "event": "value updated", "nodeId": 10,
             "args": {"commandClassName": "Multilevel Switch", "property": "targetValue",
                      "newValue": 60},
         }));
         assert!(apply_event(&command).is_none());
 
-        let status = event(json!({
+        let status = event(&json!({
             "source": "node", "event": "status changed", "nodeId": 10, "args": {"status": 4},
         }));
         assert!(apply_event(&status).is_none(), "not a value update");
 
-        let nowhere = event(json!({
+        let nowhere = event(&json!({
             "source": "node", "event": "value updated",
             "args": {"commandClassName": "Binary Switch", "property": "currentValue",
                      "newValue": true},
