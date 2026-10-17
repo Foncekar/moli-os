@@ -433,5 +433,20 @@
   "pilotes.profile.refuse": "refusé par l'appareil : {answer}",
   "pilotes.profile.aucune_valeur": "aucune valeur à envoyer",
   "pilotes.profile.sans_valeur": "{name} sans valeur",
-  "pilotes.profile.absent_reponse": "{names} absent de la dernière réponse de l'appareil"
+  "pilotes.profile.absent_reponse": "{names} absent de la dernière réponse de l'appareil",
+  "pilotes.zwave.noeud": "Nœud {id}",
+  "pilotes.zwave.marche_arret": "Marche/arrêt",
+  "pilotes.zwave.luminosite": "Luminosité",
+  "pilotes.zwave.puissance": "Puissance",
+  "pilotes.zwave.energie": "Énergie",
+  "pilotes.zwave.temperature": "Température",
+  "pilotes.zwave.humidite": "Humidité",
+  "pilotes.zwave.eclairement": "Éclairement",
+  "pilotes.zwave.pile": "Pile",
+  "pilotes.zwave.mouvement": "Mouvement",
+  "pilotes.zwave.fumee": "Fumée",
+  "pilotes.zwave.fuite_eau": "Fuite d'eau",
+  "pilotes.zwave.contact": "Contact",
+  "pilotes.zwave.sabotage": "Sabotage",
+  "pilotes.zwave.mesure": "Mesure"
 }

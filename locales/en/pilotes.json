@@ -433,5 +433,20 @@
   "pilotes.profile.refuse": "refused by the device: {answer}",
   "pilotes.profile.aucune_valeur": "no value to send",
   "pilotes.profile.sans_valeur": "{name} has no value",
-  "pilotes.profile.absent_reponse": "{names} missing from the device’s last response"
+  "pilotes.profile.absent_reponse": "{names} missing from the device’s last response",
+  "pilotes.zwave.noeud": "Node {id}",
+  "pilotes.zwave.marche_arret": "On/off",
+  "pilotes.zwave.luminosite": "Brightness",
+  "pilotes.zwave.puissance": "Power",
+  "pilotes.zwave.energie": "Energy",
+  "pilotes.zwave.temperature": "Temperature",
+  "pilotes.zwave.humidite": "Humidity",
+  "pilotes.zwave.eclairement": "Illuminance",
+  "pilotes.zwave.pile": "Battery",
+  "pilotes.zwave.mouvement": "Motion",
+  "pilotes.zwave.fumee": "Smoke",
+  "pilotes.zwave.fuite_eau": "Water leak",
+  "pilotes.zwave.contact": "Contact",
+  "pilotes.zwave.sabotage": "Tamper",
+  "pilotes.zwave.mesure": "Reading"
 }
