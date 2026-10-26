@@ -1,6 +1,7 @@
 //! A minimal WebSocket client (RFC 6455) over TLS, pinned for appliances
 //! that speak JSON over a websocket (Sonos audio clips), public CAs for
-//! cloud feeds (Tuya's message service). Text messages only; pings are
+//! cloud feeds (Tuya's message service), or in clear text for a service on
+//! the local network (zwave-js-server). Text messages only; pings are
 //! answered; anything else ends the conversation.
 
 use std::fmt::Write as _;
@@ -12,10 +13,9 @@ use ring::digest::{SHA1_FOR_LEGACY_USE_ONLY, digest};
 use ring::rand::{SecureRandom, SystemRandom};
 use rustls::ClientConfig;
 use rustls::pki_types::ServerName;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
-use tokio_rustls::client::TlsStream;
 
 use crate::{PinnedTls, TIMEOUT, public_tls};
 
@@ -23,8 +23,12 @@ const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const MAX_HANDSHAKE: usize = 16 * 1024;
 const MAX_MESSAGE: usize = 1024 * 1024;
 
+/// What the conversation runs over: TLS, or a bare TCP connection.
+trait Io: AsyncRead + AsyncWrite + Send + Unpin {}
+impl<T: AsyncRead + AsyncWrite + Send + Unpin> Io for T {}
+
 pub struct WebSocket {
-    stream: TlsStream<TcpStream>,
+    stream: Box<dyn Io>,
     /// Bytes read but not yet consumed (a frame split across reads).
     buf: Vec<u8>,
 }
@@ -58,6 +62,18 @@ impl WebSocket {
         Self::open(host, port, path, headers, public_tls()).await
     }
 
+    /// Same, in clear text (`ws://`), for a service on the local network
+    /// that has no certificate. Nothing secret should cross it.
+    pub async fn connect_plain(
+        host: &str,
+        port: u16,
+        path: &str,
+        headers: &[(&str, &str)],
+    ) -> anyhow::Result<Self> {
+        let tcp = tcp(host, port).await?;
+        Self::handshake(Box::new(tcp), host, port, path, headers).await
+    }
+
     async fn open(
         host: &str,
         port: u16,
@@ -65,17 +81,22 @@ impl WebSocket {
         headers: &[(&str, &str)],
         config: Arc<ClientConfig>,
     ) -> anyhow::Result<Self> {
-        let tcp = tokio::time::timeout(TIMEOUT, TcpStream::connect((host, port)))
-            .await
-            .context("connect timeout")?
-            .with_context(|| format!("cannot reach {host}:{port}"))?;
+        let tcp = tcp(host, port).await?;
         let name = ServerName::try_from(host.to_owned()).context("host name")?;
-        let mut stream =
-            tokio::time::timeout(TIMEOUT, TlsConnector::from(config).connect(name, tcp))
-                .await
-                .context("tls handshake timeout")?
-                .context("tls handshake")?;
+        let stream = tokio::time::timeout(TIMEOUT, TlsConnector::from(config).connect(name, tcp))
+            .await
+            .context("tls handshake timeout")?
+            .context("tls handshake")?;
+        Self::handshake(Box::new(stream), host, port, path, headers).await
+    }
 
+    async fn handshake(
+        mut stream: Box<dyn Io>,
+        host: &str,
+        port: u16,
+        path: &str,
+        headers: &[(&str, &str)],
+    ) -> anyhow::Result<Self> {
         let mut raw = [0u8; 16];
         SystemRandom::new()
             .fill(&mut raw)
@@ -244,6 +265,13 @@ impl WebSocket {
         self.buf.drain(..at + len);
         Ok((b0 & 0x80 != 0, b0 & 0x0f, payload))
     }
+}
+
+async fn tcp(host: &str, port: u16) -> anyhow::Result<TcpStream> {
+    tokio::time::timeout(TIMEOUT, TcpStream::connect((host, port)))
+        .await
+        .context("connect timeout")?
+        .with_context(|| format!("cannot reach {host}:{port}"))
 }
 
 /// Standard base64 with padding (handshake keys).
