@@ -1,5 +1,5 @@
 <script>
-  import { device, value, act, nameOf, reachable } from '../lib/home.svelte.js';
+  import { device, value, act, nameOf, reachable, num } from '../lib/home.svelte.js';
   import { t } from '../../lib/i18n.svelte.js';
   import Icon from './Icon.svelte';
 
@@ -14,7 +14,6 @@
   const outside = $derived(value(id, 'outside_temperature'));
   const dhwTemp = $derived(value(id, 'dhw_temperature'));
   const compressorActive = $derived(value(id, 'compressor_active') === true);
-  const compressorPhase = $derived(value(id, 'compressor_phase'));
   const compressorLoad = $derived(value(id, 'compressor_load'));
 
   const dhwTarget = $derived(value(id, 'dhw_target'));
@@ -84,7 +83,7 @@
     <div class="title">
       <h3>{nameOf(id, name)}</h3>
       {#if isPac}
-        <span class="sub">{compressorActive ? t('maison.chauffage.compresseur_actif') : t('maison.chauffage.compresseur_arret')}{compressorPhase ? ` · ${compressorPhase}` : ''}{typeof compressorLoad === 'number' ? ` · ${compressorLoad}%` : ''}</span>
+        <span class="sub">{compressorActive ? t('maison.chauffage.compresseur_actif') : t('maison.chauffage.compresseur_arret')}{compressorActive && typeof compressorLoad === 'number' ? ` · ${compressorLoad}%` : ''}</span>
       {:else if isCircuit}
         <span class="sub">{t('maison.chauffage.circuit')}</span>
       {/if}
@@ -95,11 +94,11 @@
     <div class="facts">
       <div class="fact">
         <small>{t('maison.chauffage.exterieur')}</small>
-        <b class="num">{outside != null ? `${outside}°` : '—'}</b>
+        <b class="num">{outside != null ? `${num(outside, outside % 1 ? 1 : 0)}°` : '—'}</b>
       </div>
       <div class="fact">
         <small>{t('maison.chauffage.ecs')}</small>
-        <b class="num">{dhwTemp != null ? `${dhwTemp}°` : '—'}</b>
+        <b class="num">{dhwTemp != null ? `${num(dhwTemp, dhwTemp % 1 ? 1 : 0)}°` : '—'}</b>
       </div>
     </div>
     <div class="row">
@@ -107,7 +106,7 @@
         <span>{t('maison.chauffage.consigne_ecs')}</span>
         <div class="setpoint">
           <button onclick={() => nudgeDhw(-1)} aria-label={t('commun.clim.moins_chaud')}>−</button>
-          <b class="num">{dhwTarget != null ? `${dhwTarget}°` : '—'}</b>
+          <b class="num">{dhwTarget != null ? `${num(dhwTarget, dhwTarget % 1 ? 1 : 0)}°` : '—'}</b>
           <button onclick={() => nudgeDhw(1)} aria-label={t('commun.clim.plus_chaud')}>+</button>
         </div>
       </div>
@@ -119,12 +118,12 @@
     <div class="facts">
       <div class="fact">
         <small>{t('maison.chauffage.piece')}</small>
-        <b class="num">{roomTemp != null ? `${roomTemp}°` : '—'}</b>
+        <b class="num">{roomTemp != null ? `${num(roomTemp, roomTemp % 1 ? 1 : 0)}°` : '—'}</b>
       </div>
       {#if supplyTemp != null}
         <div class="fact">
           <small>{t('maison.chauffage.depart')}</small>
-          <b class="num">{supplyTemp}°</b>
+          <b class="num">{num(supplyTemp, supplyTemp % 1 ? 1 : 0)}°</b>
         </div>
       {/if}
     </div>
@@ -143,7 +142,7 @@
         <span>{t('maison.chauffage.consigne_confort')}</span>
         <div class="setpoint">
           <button onclick={() => setComfort(-1)} aria-label={t('commun.clim.moins_chaud')}>−</button>
-          <b class="num">{comfort != null ? `${comfort}°` : '—'}</b>
+          <b class="num">{comfort != null ? `${num(comfort, comfort % 1 ? 1 : 0)}°` : '—'}</b>
           <button onclick={() => setComfort(1)} aria-label={t('commun.clim.plus_chaud')}>+</button>
         </div>
       </div>
