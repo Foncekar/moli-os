@@ -1,0 +1,29 @@
+[integration]
+id = "zwave"
+name = "Z-Wave (via zwave-js-server)"
+# Any Z-Wave device zwave-js-server describes: no list per brand.
+brands = []
+models = []
+transport = "tcp"
+driver = "zwave"
+crate = "moli-zwave"
+
+[discovery]
+# Devices come from the server's `start_listening` state, not from the network.
+mdns = []
+ssdp = []
+# The zwave-js-server WebSocket.
+ports = [3000]
+
+[needs]
+secrets = []
+vars = []
+options = []
+
+[origin]
+reused = "protocole WebSocket de zwave-js-server (état de start_listening et évènements de nœuds)"
+author = "agent"
+
+# Replayed by the crate's tests (crates/moli-zwave/src/catalog.rs).
+[[fixture]]
+file = "fixtures/server-state.json"
