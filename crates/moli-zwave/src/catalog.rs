@@ -7,8 +7,9 @@
 //! [`values_from_state`] for the values already read) and the `value updated`
 //! events to [`apply_event`].
 //!
-//! This version is read-only by construction: every point is `read`, no point
-//! is `write`, even where the device says a value is writeable.
+//! Points are read-only by construction. A driver that was told to write asks
+//! [`write_targets`] which switches and dimmers accept a new value and calls
+//! [`enable_writes`]; nothing else ever becomes writable.
 
 use moli_core::{Access, Device, DeviceId, InstanceId, Kind, PointSpec, Semantic, Unit, Value};
 use serde_json::Value as Json;
@@ -113,6 +114,111 @@ pub fn apply_event(event: &Event) -> Option<Update> {
     let point = id.key()?;
     let value = Value::from_json(update.new_value.as_ref()?);
     Some((format!("n{}", event.node_id?), point, value))
+}
+
+/// A node going to sleep, waking up, dying or coming back, as
+/// `(device key, online)`. `None` for any other event.
+///
+/// Same rule as [`DeviceSpec::online`]: asleep counts as online.
+#[must_use]
+pub fn availability_from_event(event: &Event) -> Option<(DeviceKey, bool)> {
+    if event.source != "node" {
+        return None;
+    }
+    let online = match event.event.as_str() {
+        "alive" | "wake up" | "sleep" => true,
+        "dead" => false,
+        _ => return None,
+    };
+    Some((format!("n{}", event.node_id?), online))
+}
+
+/// Where a command for a switch or a dimmer goes: the node, and the
+/// `targetValue` of its command class at one endpoint.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WriteTarget {
+    pub node_id: u16,
+    pub command_class: u16,
+    pub endpoint: u32,
+}
+
+/// Binary Switch and Multilevel Switch points whose node also exposes a
+/// writeable `targetValue` at the same endpoint, as `(device, point, target)`.
+/// Everything else (Meter, sensors, Notification, Battery) stays read-only, and
+/// Configuration or Basic values are never targets.
+#[must_use]
+pub fn write_targets(state: &State) -> Vec<(DeviceKey, PointKey, WriteTarget)> {
+    let mut targets = Vec::new();
+    for node in &state.nodes {
+        if !node.ready || node.is_controller_node {
+            continue;
+        }
+        for entry in &node.values {
+            let (Some(command_class), Some(point)) = (entry.command_class, point_of(entry)) else {
+                continue;
+            };
+            let name = entry.command_class_name.as_deref();
+            if !matches!(name, Some("Binary Switch" | "Multilevel Switch"))
+                || entry.property.as_ref().map(text_of).as_deref() != Some("currentValue")
+            {
+                continue;
+            }
+            let writeable_target = node.values.iter().any(|other| {
+                other.command_class == Some(command_class)
+                    && other.endpoint == entry.endpoint
+                    && other.property.as_ref().map(text_of).as_deref() == Some("targetValue")
+                    && other.metadata.as_ref().is_some_and(|m| m.writeable)
+            });
+            if writeable_target {
+                targets.push((
+                    format!("n{}", node.node_id),
+                    point.key.to_string(),
+                    WriteTarget {
+                        node_id: node.node_id,
+                        command_class,
+                        endpoint: entry.endpoint,
+                    },
+                ));
+            }
+        }
+    }
+    targets
+}
+
+/// Marks the points of `targets` as writable on the matching devices.
+pub fn enable_writes(devices: &mut [DeviceSpec], targets: &[(DeviceKey, PointKey, WriteTarget)]) {
+    for (device, point, _) in targets {
+        if let Some(spec) = devices.iter_mut().find(|d| &d.id == device)
+            && let Some(p) = spec.points.iter_mut().find(|p| &*p.key == point.as_str())
+        {
+            p.access.write = true;
+        }
+    }
+}
+
+/// The `node.set_value` request for a command, or `None` when the value is not
+/// a boolean or a number (a switch takes nothing else).
+#[must_use]
+pub fn set_value_command(message_id: &str, target: &WriteTarget, value: &Value) -> Option<Json> {
+    let value = match value {
+        Value::Bool(b) => Json::from(*b),
+        Value::Int(i) => Json::from(*i),
+        // A dimmer level is a whole number, 0 to 99.
+        #[allow(clippy::cast_possible_truncation)]
+        Value::Float(f) if f.is_finite() => Json::from(f.round() as i64),
+        _ => return None,
+    };
+    Some(serde_json::json!({
+        "messageId": message_id,
+        "command": "node.set_value",
+        "nodeId": target.node_id,
+        "valueId": {
+            "commandClass": target.command_class,
+            "endpoint": target.endpoint,
+            "property": "targetValue",
+        },
+        "value": value,
+    }))
 }
 
 fn device_from_node(node: &Node) -> DeviceSpec {
@@ -428,6 +534,86 @@ mod tests {
             panic!("the fixture payload is an event");
         };
         envelope.event
+    }
+
+    #[test]
+    fn only_switches_and_dimmers_become_writable() {
+        let state = state();
+        let targets = write_targets(&state);
+        let keys: Vec<(&str, &str)> = targets
+            .iter()
+            .map(|(d, p, _)| (d.as_str(), p.as_str()))
+            .collect();
+        assert!(
+            keys.contains(&("n10", "multilevel_switch.current_value")),
+            "{keys:?}"
+        );
+        assert!(
+            targets
+                .iter()
+                .all(|(d, _, _)| d != "n1" && d != "n16" && d != "n21")
+        );
+        let mut devices = devices_from_state(&state);
+        assert!(
+            devices
+                .iter()
+                .flat_map(|d| &d.points)
+                .all(|p| !p.access.write)
+        );
+        enable_writes(&mut devices, &targets);
+        let writable = devices
+            .iter()
+            .flat_map(|d| &d.points)
+            .filter(|p| p.access.write);
+        assert_eq!(writable.count(), targets.len());
+        for p in devices
+            .iter()
+            .flat_map(|d| &d.points)
+            .filter(|p| p.access.write)
+        {
+            assert!(matches!(p.semantic, Semantic::OnOff | Semantic::Brightness));
+        }
+    }
+
+    #[test]
+    fn a_command_targets_the_target_value() {
+        let target = WriteTarget {
+            node_id: 10,
+            command_class: 38,
+            endpoint: 0,
+        };
+        let command = set_value_command("100", &target, &Value::Float(49.6)).unwrap();
+        assert_eq!(command["command"], "node.set_value");
+        assert_eq!(command["nodeId"], 10);
+        assert_eq!(command["valueId"]["commandClass"], 38);
+        assert_eq!(command["valueId"]["property"], "targetValue");
+        assert_eq!(command["value"], 50);
+        let on = set_value_command("101", &target, &Value::Bool(true)).unwrap();
+        assert_eq!(on["value"], true);
+        assert!(set_value_command("102", &target, &Value::Text("on".into())).is_none());
+    }
+
+    #[test]
+    fn node_events_drive_availability() {
+        let event = |name: &str| Event {
+            source: "node".into(),
+            event: name.into(),
+            node_id: Some(10),
+            args: None,
+        };
+        assert_eq!(
+            availability_from_event(&event("dead")),
+            Some(("n10".into(), false))
+        );
+        assert_eq!(
+            availability_from_event(&event("alive")),
+            Some(("n10".into(), true))
+        );
+        assert_eq!(
+            availability_from_event(&event("sleep")),
+            Some(("n10".into(), true))
+        );
+        assert_eq!(availability_from_event(&event("value updated")), None);
     }
 
     #[test]
