@@ -214,6 +214,7 @@ export function deviceKind(d) {
   if (!d) return 'unknown';
   if (has(d, 'progress') && has(d, 'nozzle_temperature')) return 'printer';
   if (d.camera) return 'camera';
+  if (has(d, 'compressor_active') || (has(d, 'mode', true) && has(d, 'comfort_temperature'))) return 'heating';
   if (has(d, 'target_temperature')) return 'climate';
   if (has(d, 'key', true)) return 'tv';
   if (has(d, 'playing', true) && has(d, 'volume')) return 'speaker';
@@ -255,6 +256,7 @@ export function roomList() {
         plugs: by('plug').filter((d) => !quiet(d.id)),
         covers: by('cover'),
         climates: by('climate'),
+        heatings: by('heating'),
         media: by('tv', 'speaker'),
         sensors: [...by('sensor', 'camera', 'printer'), ...by('plug').filter((d) => quiet(d.id))],
         lit: by('light').filter((d) => isOn(d.id)).length,

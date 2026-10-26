@@ -212,5 +212,27 @@
   "maison.meteo.legende_pluie": "Rain",
   "maison.meteo.legende_nuages": "Clouds",
   "maison.meteo.legende_vent": "Wind (light → strong)",
-  "maison.meteo.credit": "Forecast by Open-Meteo. The orange dot is the house."
+  "maison.meteo.credit": "Forecast by Open-Meteo. The orange dot is the house.",
+
+  "maison.accueil.chauffage": "Heating",
+  "maison.chauffage.compresseur_actif": "Compressor running",
+  "maison.chauffage.compresseur_arret": "Compressor off",
+  "maison.chauffage.circuit": "Circuit",
+  "maison.chauffage.exterieur": "Outside",
+  "maison.chauffage.ecs": "Hot water",
+  "maison.chauffage.consigne_ecs": "Hot water target",
+  "maison.chauffage.charge_unique": "One-off charge",
+  "maison.chauffage.charge_unique_en_cours": "Charging",
+  "maison.chauffage.piece": "Room",
+  "maison.chauffage.depart": "Flow",
+  "maison.chauffage.mode": "Mode",
+  "maison.chauffage.consigne_confort": "Comfort target",
+  "maison.chauffage.inconnu": "Unknown heating device",
+  "maison.chauffage.consigne_ecs_action": "Hot water target {name}",
+  "maison.chauffage.charge_unique_action": "One-off hot water charge {name}",
+  "maison.chauffage.consigne_confort_action": "Comfort target {name}",
+  "maison.chauffage.mode_action": "{name}: {mode}",
+  "maison.chauffage.mode_dhw": "Hot water only",
+  "maison.chauffage.mode_dhwAndHeating": "Heating + hot water",
+  "maison.chauffage.mode_standby": "Standby"
 }

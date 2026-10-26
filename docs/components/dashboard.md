@@ -43,6 +43,7 @@ telles que les appareils les nomment).
   "favorites": {
     "lights":  [{ "id": "hue:…", "name": "Salon", "icon": "sofa-outline" }],
     "climate": [{ "id": "clim-salon:…", "name": "Salon" }],
+    "heating": [{ "id": "vicare:pac", "name": "PAC" }],
     "cameras": [{ "id": "reolink:…", "name": "Sonnette", "refresh": 10 }, { "id": "reolink:…", "name": "Allée", "refresh": 60, "battery": true }]
   },
   "salon":   { "tv": "tele:…", "speaker": "sonos:…", "room_light": "hue:…", "lamps": ["hue:…"] },

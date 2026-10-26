@@ -6,6 +6,7 @@
   import Icon from '../ui/Icon.svelte';
   import LightTile from '../ui/LightTile.svelte';
   import ClimateCard from '../ui/ClimateCard.svelte';
+  import HeatingCard from '../ui/HeatingCard.svelte';
   import EnergyCard from '../ui/EnergyCard.svelte';
   import CameraTile from '../ui/CameraTile.svelte';
   import AmbiancePicker from '../ui/AmbiancePicker.svelte';
@@ -214,6 +215,17 @@
       </div>
     </section>
 
+    {#if (cfg.favorites?.heating ?? []).length}
+      <section class="card heating">
+        <div class="card-head"><h2><Icon name="radiator" size={18} />{t('maison.accueil.chauffage')}</h2></div>
+        <div class="heats">
+          {#each cfg.favorites?.heating ?? [] as h (h.id)}
+            <HeatingCard id={h.id} name={h.name} />
+          {/each}
+        </div>
+      </section>
+    {/if}
+
     {#if bell}
       <section class="card doorbell">
         <div class="card-head">
@@ -328,6 +340,16 @@
 
   .climate {
     grid-column: span 7;
+  }
+
+  .heating {
+    grid-column: span 7;
+  }
+
+  .heats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
 
   .doorbell {
@@ -510,7 +532,8 @@
 
   @media (max-width: 1180px) {
     .lights,
-    .climate {
+    .climate,
+    .heating {
       grid-column: span 12;
     }
 
@@ -535,7 +558,8 @@
       grid-template-columns: 1fr 1fr;
     }
 
-    .clims {
+    .clims,
+    .heats {
       grid-template-columns: 1fr;
     }
   }

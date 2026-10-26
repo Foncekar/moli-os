@@ -212,5 +212,27 @@
   "maison.meteo.legende_pluie": "Pluie",
   "maison.meteo.legende_nuages": "Nuages",
   "maison.meteo.legende_vent": "Vent (faible → fort)",
-  "maison.meteo.credit": "Prévisions Open-Meteo. Le point orange, c’est la maison."
+  "maison.meteo.credit": "Prévisions Open-Meteo. Le point orange, c’est la maison.",
+
+  "maison.accueil.chauffage": "Chauffage",
+  "maison.chauffage.compresseur_actif": "Compresseur en marche",
+  "maison.chauffage.compresseur_arret": "Compresseur à l'arrêt",
+  "maison.chauffage.circuit": "Circuit",
+  "maison.chauffage.exterieur": "Extérieur",
+  "maison.chauffage.ecs": "ECS",
+  "maison.chauffage.consigne_ecs": "Consigne ECS",
+  "maison.chauffage.charge_unique": "Charge unique",
+  "maison.chauffage.charge_unique_en_cours": "Charge unique en cours",
+  "maison.chauffage.piece": "Pièce",
+  "maison.chauffage.depart": "Départ",
+  "maison.chauffage.mode": "Mode",
+  "maison.chauffage.consigne_confort": "Consigne confort",
+  "maison.chauffage.inconnu": "Chauffage inconnu",
+  "maison.chauffage.consigne_ecs_action": "Consigne ECS {name}",
+  "maison.chauffage.charge_unique_action": "Charge unique {name}",
+  "maison.chauffage.consigne_confort_action": "Consigne confort {name}",
+  "maison.chauffage.mode_action": "{name} : {mode}",
+  "maison.chauffage.mode_dhw": "Eau chaude seule",
+  "maison.chauffage.mode_dhwAndHeating": "Chauffage + eau chaude",
+  "maison.chauffage.mode_standby": "Veille"
 }
