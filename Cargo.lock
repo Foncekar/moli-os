@@ -1474,6 +1474,7 @@ dependencies = [
  "moli-tuya",
  "moli-weather",
  "moli-z2m",
+ "moli-zwave",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1699,10 +1700,15 @@ dependencies = [
 name = "moli-zwave"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "moli-core",
  "moli-i18n",
+ "moli-net",
+ "moli-runtime",
  "serde",
  "serde_json",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

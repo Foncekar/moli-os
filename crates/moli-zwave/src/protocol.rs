@@ -119,6 +119,9 @@ pub struct DeviceConfig {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ValueEntry {
+    /// The command class number (37 Binary Switch, 38 Multilevel Switch…).
+    #[serde(default)]
+    pub command_class: Option<u16>,
     #[serde(default)]
     pub endpoint: u32,
     #[serde(default)]
@@ -141,7 +144,6 @@ pub struct ValueEntry {
 
 /// What a value is: its type, its access, its unit and its bounds.
 ///
-/// `writeable` is not modelled: this version of the driver is read-only.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Metadata {
@@ -150,6 +152,9 @@ pub struct Metadata {
     pub kind: Option<String>,
     #[serde(default)]
     pub readable: bool,
+    /// The server accepts a new value for it.
+    #[serde(default)]
+    pub writeable: bool,
     /// The label the server gives the value, in English.
     #[serde(default)]
     pub label: Option<String>,
