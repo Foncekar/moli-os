@@ -1517,6 +1517,7 @@ dependencies = [
  "moli-tapo",
  "moli-telegram",
  "moli-tuya",
+ "moli-vicare",
  "moli-weather",
  "moli-z2m",
  "rusqlite",
@@ -1741,6 +1742,24 @@ dependencies = [
  "serde_json",
  "socket2",
  "thiserror",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "moli-vicare"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "http",
+ "http-body-util",
+ "moli-core",
+ "moli-i18n",
+ "moli-net",
+ "moli-runtime",
+ "ring",
+ "serde",
+ "serde_json",
  "tokio",
  "tracing",
 ]
