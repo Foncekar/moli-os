@@ -14,6 +14,7 @@
   import Plan from './pages/Plan.svelte';
   import Cameras from './pages/Cameras.svelte';
   import Energie from './pages/Energie.svelte';
+  import Chauffage from './pages/Chauffage.svelte';
   import Impression from './pages/Impression.svelte';
   import Dehors from './pages/Dehors.svelte';
   import Moli from './pages/Moli.svelte';
@@ -48,6 +49,7 @@
     { path: 'cameras', label: 'commun.nav.cameras', icon: 'cctv' },
     { path: 'parler', label: 'commun.nav.parler', icon: 'talk' },
     { path: 'energie', label: 'commun.nav.energie', icon: 'bolt' },
+    { path: 'chauffage', label: 'commun.nav.chauffage', icon: 'radiator' },
     { path: 'impression', label: 'commun.nav.impression', icon: 'printer3d' },
     { path: 'dehors', label: 'commun.nav.dehors', icon: 'flower-outline' },
     { path: 'automatismes', label: 'commun.nav.automatismes', icon: 'robot' },
@@ -161,6 +163,8 @@
       {#await import('./pages/Solaire.svelte') then { default: Solaire }}<Solaire />{/await}
     {:else if page === 'energie'}
       <Energie />
+    {:else if page === 'chauffage'}
+      <Chauffage />
     {:else if page === 'impression'}
       <Impression />
     {:else if page === 'dehors'}
