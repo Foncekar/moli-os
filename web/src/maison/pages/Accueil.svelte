@@ -195,7 +195,7 @@
               {/each}
             </div>
           </div>
-          <AmbiancePicker lights={mood.lamps} label={mood.name} />
+          <AmbiancePicker compact lights={mood.lamps} label={mood.name} />
         </div>
       {/if}
     </section>

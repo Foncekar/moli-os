@@ -6,7 +6,7 @@
 
   /** A strip of ambiances for these lights (a room): one tap, the room
    *  takes the look. Lamps that cannot follow are left alone by Moli. */
-  let { lights, label } = $props();
+  let { lights, label, compact = false } = $props();
 
   onMount(loadAmbiances);
 
@@ -18,7 +18,7 @@
 </script>
 
 {#if looks.list?.length && lights.length}
-  <div class="strip" role="group" aria-label={t('commun.ambiances', { label })}>
+  <div class="strip" class:compact role="group" aria-label={t('commun.ambiances', { label })}>
     {#each looks.list as a (a.id)}
       {@const busy = looks.busy === JSON.stringify({ ambiance: a.id })}
       <button class="look" class:busy onclick={() => setLook(lights, { ambiance: a.id }, t('commun.action', { label, action: a.name }))} disabled={looks.busy != null}>
@@ -69,6 +69,25 @@
 
   .look:disabled {
     cursor: default;
+  }
+
+  /* One slim row of pills (colour and name side by side), for the home page. */
+  .compact .look {
+    grid-auto-flow: column;
+    align-items: center;
+    width: auto;
+    padding: 4px 12px 4px 4px;
+    gap: 8px;
+    border-radius: 999px;
+  }
+
+  .compact .swatch {
+    width: 24px;
+    height: 24px;
+  }
+
+  .compact .name {
+    white-space: nowrap;
   }
 
   .swatch {
