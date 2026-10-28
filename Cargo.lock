@@ -1200,6 +1200,7 @@ dependencies = [
  "rumqttc",
  "serde",
  "serde_json",
+ "socket2",
  "tokio",
  "tracing",
 ]
@@ -1221,6 +1222,27 @@ dependencies = [
  "jiff",
  "moli-core",
  "moli-runtime",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "moli-dirigera"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "http",
+ "http-body-util",
+ "hyper",
+ "jiff",
+ "moli-core",
+ "moli-i18n",
+ "moli-net",
+ "moli-runtime",
+ "ring",
  "serde",
  "serde_json",
  "tokio",
@@ -1259,6 +1281,8 @@ dependencies = [
  "moli-runtime",
  "ring",
  "serde",
+ "symphonia-bundle-flac",
+ "symphonia-core",
  "tokio",
  "tokio-util",
  "tracing",
@@ -1384,6 +1408,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "moli-izypower"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "http",
+ "http-body-util",
+ "moli-core",
+ "moli-i18n",
+ "moli-net",
+ "moli-runtime",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "moli-lights"
 version = "0.1.0"
 dependencies = [
@@ -1449,6 +1490,7 @@ dependencies = [
  "moli-bambu",
  "moli-core",
  "moli-demo",
+ "moli-dirigera",
  "moli-energy",
  "moli-esphome",
  "moli-frigate",
@@ -1459,6 +1501,7 @@ dependencies = [
  "moli-i18n",
  "moli-igd",
  "moli-ipp",
+ "moli-izypower",
  "moli-lights",
  "moli-moonraker",
  "moli-net",
@@ -1468,12 +1511,16 @@ dependencies = [
  "moli-profile",
  "moli-reolink",
  "moli-runtime",
+ "moli-shelly",
+ "moli-solarman",
  "moli-sonos",
  "moli-tapo",
  "moli-telegram",
  "moli-tuya",
+ "moli-vicare",
  "moli-weather",
  "moli-z2m",
+ "moli-zwave",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1595,6 +1642,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "moli-shelly"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "moli-core",
+ "moli-i18n",
+ "moli-net",
+ "moli-runtime",
+ "ring",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "moli-solarman"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "jiff",
+ "moli-core",
+ "moli-i18n",
+ "moli-net",
+ "moli-runtime",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "moli-sonos"
 version = "0.1.0"
 dependencies = [
@@ -1669,6 +1748,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "moli-vicare"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "http",
+ "http-body-util",
+ "moli-core",
+ "moli-i18n",
+ "moli-net",
+ "moli-runtime",
+ "ring",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "moli-weather"
 version = "0.1.0"
 dependencies = [
@@ -1689,6 +1786,21 @@ dependencies = [
  "moli-core",
  "moli-runtime",
  "rumqttc",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "moli-zwave"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "moli-core",
+ "moli-i18n",
+ "moli-net",
+ "moli-runtime",
  "serde",
  "serde_json",
  "tokio",
@@ -2000,7 +2112,7 @@ dependencies = [
  "once_cell",
  "ring",
  "rustls-pki-types",
- "rustls-webpki 0.103.15",
+ "rustls-webpki 0.103.16",
  "subtle",
  "zeroize",
 ]
@@ -2048,9 +2160,9 @@ dependencies = [
 
 [[package]]
 name = "rustls-webpki"
-version = "0.103.15"
+version = "0.103.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3c3cf1d8b1e7d4927e2d154c3fcb02979afb9939629c62cd9048d4f07b60ac2"
+checksum = "4443b1b6d39d7c663139942cc4558262562d2c84123bb6282ef177009ca8b281"
 dependencies = [
  "ring",
  "rustls-pki-types",
@@ -2787,9 +2899,9 @@ dependencies = [
 
 [[package]]
 name = "webpki-roots"
-version = "1.0.9"
+version = "1.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7dcd9d09a39985f5344844e66b0c530a33843579125f23e21e9f0f220850f22a"
+checksum = "1c1c8e20c8a38fc7d65abfe74eb7280e4aa667e8eec8bc84996d2874810748d9"
 dependencies = [
  "rustls-pki-types",
 ]

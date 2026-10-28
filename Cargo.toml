@@ -14,8 +14,11 @@ moli-core = { path = "crates/moli-core" }
 moli-runtime = { path = "crates/moli-runtime" }
 moli-audio = { path = "crates/moli-audio" }
 moli-z2m = { path = "crates/moli-z2m" }
+moli-zwave = { path = "crates/moli-zwave" }
+moli-vicare = { path = "crates/moli-vicare" }
 moli-api = { path = "crates/moli-api" }
 moli-hue = { path = "crates/moli-hue" }
+moli-dirigera = { path = "crates/moli-dirigera" }
 moli-host = { path = "crates/moli-host" }
 moli-history = { path = "crates/moli-history" }
 moli-profile = { path = "crates/moli-profile" }
@@ -28,6 +31,9 @@ moli-bambu = { path = "crates/moli-bambu" }
 moli-frigate = { path = "crates/moli-frigate" }
 moli-philips = { path = "crates/moli-philips" }
 moli-tapo = { path = "crates/moli-tapo" }
+moli-shelly = { path = "crates/moli-shelly" }
+moli-izypower = { path = "crates/moli-izypower" }
+moli-solarman = { path = "crates/moli-solarman" }
 moli-igd = { path = "crates/moli-igd" }
 moli-ipp = { path = "crates/moli-ipp" }
 moli-assistant = { path = "crates/moli-assistant" }

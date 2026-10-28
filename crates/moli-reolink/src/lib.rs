@@ -692,8 +692,17 @@ fn at_the_door(
     }
 }
 
-/// The events of every online channel, set on their devices; the ones that
-/// just became active (none on a first reading).
+/// The channels worth asking `GetEvents`: online and with at least one event.
+/// A camera without any event keeps the availability of the last rescan.
+fn pollable(channels: &BTreeMap<u64, Channel>) -> Vec<&Channel> {
+    channels
+        .values()
+        .filter(|c| c.online && !c.events.is_empty())
+        .collect()
+}
+
+/// The events of every online channel that has some, set on their devices;
+/// the ones that just became active (none on a first reading).
 async fn poll_events(
     ctx: &DriverCtx,
     session: &Session,
@@ -701,7 +710,7 @@ async fn poll_events(
     last: &mut BTreeMap<(u64, &'static str), bool>,
 ) -> anyhow::Result<Vec<(u64, &'static str)>> {
     let mut risen = Vec::new();
-    let online: Vec<&Channel> = channels.values().filter(|c| c.online).collect();
+    let online = pollable(channels);
     if online.is_empty() {
         return Ok(risen);
     }
@@ -734,6 +743,28 @@ async fn poll_events(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_online_channels_with_events_are_polled() {
+        let channel = |number, online, events: Vec<&'static str>| Channel {
+            number,
+            uid: String::new(),
+            name: format!("cam{number}"),
+            online,
+            events,
+            talks: None,
+        };
+        let channels: BTreeMap<u64, Channel> = [
+            channel(0, true, vec!["md"]),
+            channel(1, true, vec![]),
+            channel(2, false, vec!["md"]),
+        ]
+        .into_iter()
+        .map(|c| (c.number, c))
+        .collect();
+        let polled: Vec<u64> = pollable(&channels).iter().map(|c| c.number).collect();
+        assert_eq!(polled, vec![0]);
+    }
 
     #[test]
     fn events_are_read_from_both_levels() {

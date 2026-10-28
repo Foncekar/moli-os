@@ -4,6 +4,7 @@
   import Icon from './Icon.svelte';
   import LightTile from './LightTile.svelte';
   import ClimateCard from './ClimateCard.svelte';
+  import HeatingCard from './HeatingCard.svelte';
   import CoverTile from './CoverTile.svelte';
   import AmbiancePicker from './AmbiancePicker.svelte';
   import { phase, PHASES } from '../lib/printers.js';
@@ -242,6 +243,10 @@
     {#if openClim === d.id}
       <ClimateCard id={d.id} name={nameOf(d.id)} />
     {/if}
+  {/each}
+
+  {#each room.heatings ?? [] as d (d.id)}
+    <HeatingCard id={d.id} name={nameOf(d.id)} />
   {/each}
 
   {#if sensorChips.length}
