@@ -122,6 +122,8 @@ pub struct MeterConfig {
     /// An appliance that measures nothing: a smart light, whose power Moli
     /// estimates from its model's measured profile and its state (`point`:
     /// any point of the light, or of a fixture `lumieres:…`). Shown « ≈ ».
+    /// With `integrate`, `point` is a power a driver estimates (a heat pump
+    /// whose cloud gives no consumption): counted the same, shown « ≈ ».
     #[serde(default)]
     pub estimate: bool,
 }
@@ -133,6 +135,12 @@ impl MeterConfig {
         self.power
             .as_deref()
             .or_else(|| self.integrate.then_some(self.point.as_str()))
+    }
+
+    /// A light whose power Moli estimates from its profile.
+    #[must_use]
+    pub fn estimates_light(&self) -> bool {
+        self.estimate && !self.integrate
     }
 }
 
@@ -230,9 +238,9 @@ impl Config {
                     m.id
                 ));
             }
-            if m.estimate && (m.role != Role::Appliance || m.integrate || m.power.is_some()) {
+            if m.estimate && (m.role != Role::Appliance || m.power.is_some()) {
                 return Err(format!(
-                    "meter {:?}: `estimate` is for an appliance, without `integrate` nor `power`",
+                    "meter {:?}: `estimate` is for an appliance, without `power`",
                     m.id
                 ));
             }
@@ -358,7 +366,14 @@ mod tests {
         let lamp = "[[meter]]\nid = \"lampe\"\nname = \"Lampe\"\npoint = \"hue:l/on\"\nrole = \"appliance\"\nestimate = true\n";
         parse(&format!("{ok}{lamp}")).unwrap();
         assert!(parse(&format!("{ok}{}", lamp.replace("appliance", "circuit"))).is_err());
-        assert!(parse(&format!("{ok}{lamp}integrate = true\n")).is_err());
+        assert!(parse(&format!("{ok}{lamp}power = \"hue:l/power\"\n")).is_err());
+        // An estimated power a driver gives: integrated like a plug's.
+        let pac = format!("{ok}{plug}estimate = true\n");
+        parse(&pac).unwrap();
+        let meters = toml::from_str::<Config>(&pac).unwrap().meters;
+        assert!(meters[1].estimate && !meters[1].estimates_light());
+        let lamp = toml::from_str::<Config>(&format!("{ok}{lamp}")).unwrap();
+        assert!(lamp.meters[1].estimates_light());
         let bill = "monthly_fee = 19.56\nbudget = \"maison:budget/value\"\n";
         parse(&format!("{bill}{ok}")).unwrap();
         assert!(parse(&format!("{}{ok}", bill.replace("19.56", "-1.0"))).is_err());

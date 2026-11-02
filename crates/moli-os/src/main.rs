@@ -297,6 +297,7 @@ fn demo_fresh(config: &Config) -> anyhow::Result<()> {
     Ok(())
 }
 
+#[allow(clippy::too_many_lines)] // the start, in order: history, energy, drivers, surfaces
 async fn serve(config: Config, boot: Instant) -> anyhow::Result<()> {
     // Before anything opens the data directory.
     demo_fresh(&config)?;
@@ -344,7 +345,13 @@ async fn serve(config: Config, boot: Instant) -> anyhow::Result<()> {
     };
 
     let (mut tasks, gates) = spawn_drivers(&config, &hub, &cancel)?;
-    tasks.extend(spawn_house_drivers(&config, &hub, energy.as_ref(), &cancel));
+    tasks.extend(spawn_house_drivers(
+        &config,
+        &hub,
+        energy.as_ref(),
+        history.as_ref(),
+        &cancel,
+    ));
     let (household, whereabouts) = spawn_household(&config, &hub, gates.phones.clone(), &cancel);
     tasks.push(whereabouts);
 
@@ -893,9 +900,22 @@ fn spawn_house_drivers(
     config: &Config,
     hub: &Hub,
     energy: Option<&moli_energy::Energy>,
+    history: Option<&moli_history::History>,
     cancel: &CancellationToken,
 ) -> Vec<tokio::task::JoinHandle<()>> {
     let mut tasks = Vec::new();
+    if let (Some(heating), Some(history)) = (&config.heating, history) {
+        tasks.push(spawn_driver(
+            hub,
+            InstanceId::from(moli_heating::INSTANCE),
+            Arc::new(moli_heating::Advisor::new(
+                hub.clone(),
+                history.clone(),
+                heating.clone(),
+            )),
+            cancel.clone(),
+        ));
+    }
     if !config.fixtures.is_empty() {
         tasks.push(spawn_driver(
             hub,

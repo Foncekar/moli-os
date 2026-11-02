@@ -2882,6 +2882,7 @@ mod tests {
             within: None,
             feeds: Vec::new(),
             estimated: false,
+            light: false,
         };
         let period = |kwh, cost| Period {
             from: 0,

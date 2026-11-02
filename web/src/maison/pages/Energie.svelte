@@ -48,9 +48,9 @@
   const appliances = $derived((s?.meters ?? []).filter((m) => m.role === 'appliance'));
   // The smart lights (estimated) outside any measured circuit: a line of
   // their own, taken out of « le reste » (so the lines add up to the total).
-  const lights = $derived(appliances.filter((a) => a.estimated && !a.within));
+  const lights = $derived(appliances.filter((a) => a.light && !a.within));
   const inside = (row) =>
-    row === '__lights' ? lights : appliances.filter((a) => (a.within ?? '__rest') === row && !(a.estimated && !a.within));
+    row === '__lights' ? lights : appliances.filter((a) => (a.within ?? '__rest') === row && !(a.light && !a.within));
 
   // Who draws power right now: each circuit, then what none explains.
   const draws = $derived.by(() => {
@@ -70,7 +70,7 @@
       .map((c) => ({
         ...c,
         subs: inside(c.id)
-          .map((a) => ({ id: a.id, name: a.name, estimated: a.estimated, w: Math.max(0, livePower(a.power, a.power_w) ?? 0) }))
+          .map((a) => ({ id: a.id, name: a.name, estimated: a.estimated, light: a.light, w: Math.max(0, livePower(a.power, a.power_w) ?? 0) }))
           .filter((a) => a.w >= 1)
           .sort((a, b) => b.w - a.w),
       }));
@@ -127,7 +127,7 @@
       .map((p) => ({
         ...p,
         subs: inside(p.id)
-          .map((a) => ({ id: a.id, name: a.name, estimated: a.estimated, ...(period.meters[a.id] ?? { kwh: 0 }) }))
+          .map((a) => ({ id: a.id, name: a.name, estimated: a.estimated, light: a.light, ...(period.meters[a.id] ?? { kwh: 0 }) }))
           .filter((a) => a.kwh > 0.005)
           .sort((a, b) => b.kwh - a.kwh),
       }));
@@ -336,7 +336,7 @@
               </li>
               {#each d.subs as a (a.id)}
                 <li class="sub">
-                  <span class="name">{t('energie.dont', { name: a.name })}{#if a.estimated} <small class="muted" title={t('energie.estime_ampoule')}>{t('energie.estime')}</small>{/if}</span>
+                  <span class="name">{t('energie.dont', { name: a.name })}{#if a.estimated} <small class="muted" title={a.light ? t('energie.estime_ampoule') : undefined}>{t('energie.estime')}</small>{/if}</span>
                   <span class="track"><i style="width:{(a.w / drawMax) * 100}%"></i></span>
                   <b class="num">{watts(a.w)}</b>
                 </li>
@@ -368,7 +368,7 @@
               </li>
               {#each p.subs as a (a.id)}
                 <li class="sub">
-                  <span class="name">{t('energie.dont', { name: a.name })}{#if a.estimated} <small class="muted" title={t('energie.estime_ampoule')}>{t('energie.estime')}</small>{/if}</span>
+                  <span class="name">{t('energie.dont', { name: a.name })}{#if a.estimated} <small class="muted" title={a.light ? t('energie.estime_ampoule') : undefined}>{t('energie.estime')}</small>{/if}</span>
                   <span class="track"><i style="width:{(a.kwh / partsMax) * 100}%"></i></span>
                   <b class="num">{kwh(a.kwh)} kWh</b>
                   {#if a.cost != null}<small class="muted num cost">{euros(a.cost, cur)}</small>{/if}
