@@ -59,6 +59,7 @@
     { path: 'chauffage', label: 'commun.nav.chauffage', icon: 'fire', shown: () => Object.values(hub.devices).some((d) => deviceKind(d) === 'heating') },
     { path: 'impression', label: 'commun.nav.impression', icon: 'printer3d' },
     { path: 'dehors', label: 'commun.nav.dehors', icon: 'flower-outline' },
+    { path: 'cellier', label: 'commun.nav.cellier', icon: 'basket' },
     { path: 'automatismes', label: 'commun.nav.automatismes', icon: 'robot' },
     { path: 'infra', label: 'commun.nav.infra', icon: 'server' },
     // Only when something is watched: a house with nothing to watch sees no empty page.
@@ -181,6 +182,9 @@
       <Dehors />
     {:else if page === 'chauffage'}
       <Chauffage />
+    {:else if page === 'cellier'}
+      <!-- The pantry: loaded only when visited. -->
+      {#await import('./pages/Cellier.svelte') then { default: Cellier }}<Cellier {route} />{/await}
     {:else if page === 'moli'}
       <Moli />
     {:else if page === 'automatismes'}
