@@ -12,11 +12,17 @@
 //! a device `circuit<n>` (mode, program, set points, room temperature, pumps).
 //! The limits of a set point and the modes a circuit accepts are read from the
 //! commands the cloud offers, never assumed.
+//!
+//! The cloud gives no electrical consumption for this appliance. With an
+//! [`Estimate`] (coefficients the owner fitted on their own figures), the
+//! heat pump also says the power it is estimated to draw, for heating and
+//! for hot water, from what it is doing.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use moli_core::{Access, Device, DeviceId, InstanceId, Kind, PointSpec, Semantic, Unit, Value};
+use serde::Deserialize;
 use serde_json::{Value as Json, json};
 
 /// Where an installation's heating appliance lives in the cloud.
@@ -157,6 +163,104 @@ enum Order {
     /// `activate` / `deactivate`.
     Toggle,
 }
+
+/// A heat pump draws less than this: above, the coefficients are wrong.
+const MAX_KW: f64 = 30.0;
+
+/// How to estimate the electrical power from what the heat pump does, while
+/// its compressor runs: for hot water a fixed power, for heating a power that
+/// grows with the lift (supply − outside temperature), so a lower heating
+/// curve shows as less energy. The coefficients are the owner's, fitted on
+/// their own figures (the ViCare app's weekly consumption, the electricity
+/// meter): none is assumed.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Estimate {
+    /// Heating: kW = `heating_kw` + `heating_kw_per_k` × (supply − outside).
+    pub heating_kw: f64,
+    pub heating_kw_per_k: f64,
+    /// Hot water: kW while the compressor charges the tank.
+    pub dhw_kw: f64,
+}
+
+impl Estimate {
+    /// # Errors
+    /// A coefficient that cannot be one.
+    pub fn check(&self) -> Result<(), String> {
+        let finite = [self.heating_kw, self.heating_kw_per_k, self.dhw_kw]
+            .iter()
+            .all(|v| v.is_finite());
+        if !finite
+            || !(0.0..=MAX_KW).contains(&self.dhw_kw)
+            || !(0.0..=1.0).contains(&self.heating_kw_per_k)
+            || self.heating_kw.abs() > MAX_KW
+        {
+            return Err(moli_i18n::tr!("pilotes.vicare.estimation_invalide"));
+        }
+        Ok(())
+    }
+
+    /// The power now, in W, as (heating, hot water); `None` when a reading it
+    /// needs is missing.
+    fn watts(&self, features: &Features) -> Option<(f64, f64)> {
+        let running = features
+            .value("heating.compressors.0", "active")?
+            .as_bool()?;
+        let dhw = features
+            .value("heating.dhw.charging", "active")?
+            .as_bool()?;
+        let supply = features
+            .value(
+                "heating.secondaryCircuit.sensors.temperature.supply",
+                "value",
+            )?
+            .as_f64()?;
+        let outside = features
+            .value("heating.sensors.temperature.outside", "value")?
+            .as_f64()?;
+        Some(match (running, dhw) {
+            (false, _) => (0.0, 0.0),
+            (true, true) => (0.0, self.dhw_kw * 1000.0),
+            (true, false) => {
+                let kw = self.heating_kw + self.heating_kw_per_k * (supply - outside);
+                (kw.clamp(0.0, MAX_KW) * 1000.0, 0.0)
+            }
+        })
+    }
+}
+
+/// The estimated powers' points, on the heat pump.
+fn estimate_specs() -> [PointSpec; 2] {
+    let spec = |key: &'static str, label: String| PointSpec {
+        key: key.into(),
+        label: label.into(),
+        kind: Kind::Numeric {
+            min: Some(0.0),
+            max: None,
+            step: None,
+        },
+        access: Access {
+            read: true,
+            write: false,
+        },
+        unit: Some(Unit::Watt),
+        semantic: Semantic::Other,
+    };
+    [
+        spec(
+            HEATING_POWER,
+            moli_i18n::tr!("pilotes.vicare.puissance_chauffage_estimee"),
+        ),
+        spec(
+            DHW_POWER,
+            moli_i18n::tr!("pilotes.vicare.puissance_ecs_estimee"),
+        ),
+    ]
+}
+
+const PAC: &str = "pac";
+const HEATING_POWER: &str = "heating_power_estimated";
+const DHW_POWER: &str = "dhw_power_estimated";
 
 /// What an order becomes in the cloud: `POST <feature>/commands/<action>`.
 #[derive(Clone, Debug, PartialEq)]
@@ -340,11 +444,13 @@ struct Group {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Layout {
     groups: Vec<Group>,
+    /// Set when the estimate can be made from what the appliance gives.
+    estimate: Option<Estimate>,
 }
 
 impl Layout {
     #[must_use]
-    pub fn from(features: &Features, model: Option<&str>) -> Self {
+    pub fn from(features: &Features, model: Option<&str>, estimate: Option<&Estimate>) -> Self {
         let mut groups = vec![heat_pump(features, model)];
         groups.extend(
             features
@@ -353,12 +459,16 @@ impl Layout {
                 .map(|n| circuit(features, n)),
         );
         groups.retain(|g| !g.points.is_empty());
-        Self { groups }
+        let estimate = estimate
+            .filter(|e| e.watts(features).is_some() && groups.iter().any(|g| g.native == PAC))
+            .copied();
+        Self { groups, estimate }
     }
 
     /// Which points exist, to know when the devices must be published again.
     #[must_use]
     pub fn signature(&self) -> Vec<String> {
+        let estimated = self.estimate.map(|_| [HEATING_POWER, DHW_POWER]);
         self.groups
             .iter()
             .flat_map(|g| {
@@ -366,6 +476,12 @@ impl Layout {
                     .iter()
                     .map(|p| format!("{}/{}", g.native, p.spec.key))
             })
+            .chain(
+                estimated
+                    .into_iter()
+                    .flatten()
+                    .map(|k| format!("{PAC}/{k}")),
+            )
             .collect()
     }
 
@@ -387,7 +503,17 @@ impl Layout {
                 description: None,
                 native_room: None,
                 members: Vec::new(),
-                points: g.points.iter().map(|p| p.spec.clone()).collect(),
+                points: g
+                    .points
+                    .iter()
+                    .map(|p| p.spec.clone())
+                    .chain(
+                        (g.native == PAC && self.estimate.is_some())
+                            .then(estimate_specs)
+                            .into_iter()
+                            .flatten(),
+                    )
+                    .collect(),
             })
             .collect()
     }
@@ -395,14 +521,21 @@ impl Layout {
     /// Every value the features give, as `(native device, key, value)`.
     #[must_use]
     pub fn readings(&self, features: &Features) -> Vec<(String, String, Value)> {
-        self.groups
+        let mut readings: Vec<_> = self
+            .groups
             .iter()
             .flat_map(|g| {
                 g.points.iter().filter_map(|p| {
                     Some((g.native.clone(), p.spec.key.to_string(), p.read(features)?))
                 })
             })
-            .collect()
+            .collect();
+        if let Some((heating, dhw)) = self.estimate.and_then(|e| e.watts(features)) {
+            for (key, w) in [(HEATING_POWER, heating), (DHW_POWER, dhw)] {
+                readings.push((PAC.to_owned(), key.to_owned(), Value::Float(w.round())));
+            }
+        }
+        readings
     }
 
     /// What to send the cloud to write `value` on a point.
@@ -427,7 +560,7 @@ fn heat_pump(features: &Features, model: Option<&str>) -> Group {
     compressor(&mut pts);
     hot_water(&mut pts);
     Group {
-        native: "pac".into(),
+        native: PAC.into(),
         name: moli_i18n::tr!("pilotes.vicare.pompe_a_chaleur"),
         model: model.map(str::to_owned),
         points: pts.list,
@@ -541,6 +674,30 @@ fn compressor(pts: &mut Points<'_>) {
         ),
     ] {
         pts.read(sensor(key, label, feature, None, Semantic::Other));
+    }
+    // The electric back-up heater's running time per stage: its energy is
+    // not estimated (the power of each stage is the installer's setting).
+    for (key, label, property) in [
+        (
+            "heating_rod_runtime_1",
+            moli_i18n::tr!("pilotes.vicare.appoint_niveau1"),
+            "levelOne",
+        ),
+        (
+            "heating_rod_runtime_2",
+            moli_i18n::tr!("pilotes.vicare.appoint_niveau2"),
+            "levelTwo",
+        ),
+    ] {
+        pts.read(Def {
+            key,
+            label,
+            feature: "heating.heatingRod.runtime".into(),
+            property,
+            shape: Shape::Number,
+            unit: Some(Unit::Second),
+            semantic: Semantic::Other,
+        });
     }
 }
 
@@ -682,6 +839,28 @@ fn circuit_settings(pts: &mut Points<'_>, base: &str) {
 }
 
 fn circuit_readings(pts: &mut Points<'_>, base: &str) {
+    for (key, label, property) in [
+        (
+            "curve_slope",
+            moli_i18n::tr!("pilotes.vicare.courbe_pente"),
+            "slope",
+        ),
+        (
+            "curve_shift",
+            moli_i18n::tr!("pilotes.vicare.courbe_decalage"),
+            "shift",
+        ),
+    ] {
+        pts.read(Def {
+            key,
+            label,
+            feature: format!("{base}.heating.curve"),
+            property,
+            shape: Shape::Number,
+            unit: None,
+            semantic: Semantic::Config,
+        });
+    }
     pts.read(sensor(
         "room_temperature",
         moli_i18n::tr!("pilotes.vicare.temperature_piece"),
@@ -741,7 +920,7 @@ mod tests {
 
     fn layout() -> (Features, Layout) {
         let features = Features::read(&fixture("features-heating.json"));
-        let layout = Layout::from(&features, Some("CU401B_S"));
+        let layout = Layout::from(&features, Some("CU401B_S"), None);
         (features, layout)
     }
 
@@ -894,8 +1073,146 @@ mod tests {
     fn a_missing_feature_is_not_an_error() {
         let features = Features::read(&json!({ "data": [] }));
         assert!(features.is_empty());
-        assert_eq!(Layout::from(&features, None), Layout::default());
+        assert_eq!(Layout::from(&features, None, None), Layout::default());
         let odd = Features::read(&json!({ "data": [{ "feature": "heating.circuits.0" }, 5] }));
-        assert!(Layout::from(&odd, None).signature().is_empty());
+        assert!(Layout::from(&odd, None, None).signature().is_empty());
+    }
+
+    const COEFFICIENTS: Estimate = Estimate {
+        heating_kw: -0.3,
+        heating_kw_per_k: 0.04,
+        dhw_kw: 1.2,
+    };
+
+    /// The fixture, with some properties' values changed.
+    fn with(mut answer: Json, changes: &[(&str, &str, Json)]) -> Features {
+        for (feature, property, value) in changes {
+            for f in answer["data"].as_array_mut().unwrap() {
+                if f["feature"] == *feature {
+                    f["properties"][*property]["value"] = value.clone();
+                }
+            }
+        }
+        Features::read(&answer)
+    }
+
+    #[test]
+    fn the_estimate_follows_what_the_heat_pump_does() {
+        let answer = fixture("features-heating.json");
+        let idle = Features::read(&answer);
+        let layout = Layout::from(&idle, None, Some(&COEFFICIENTS));
+        let power = devices_of(&layout)[0]
+            .point("heating_power_estimated")
+            .cloned()
+            .unwrap();
+        assert_eq!((power.unit, power.access.write), (Some(Unit::Watt), false));
+        let read = |f: &Features, key: &str| reading(f, &layout, "pac", key);
+        // Compressor off: nothing drawn.
+        assert_eq!(
+            read(&idle, "heating_power_estimated"),
+            Some(Value::Float(0.0))
+        );
+
+        let running = ("heating.compressors.0", "active", json!(true));
+        // Heating: supply 28 °C, outside 15.4 °C, so −0.3 + 0.04 × 12.6 kW.
+        let heating = with(answer.clone(), std::slice::from_ref(&running));
+        assert_eq!(
+            read(&heating, "heating_power_estimated"),
+            Some(Value::Float(204.0))
+        );
+        assert_eq!(
+            read(&heating, "dhw_power_estimated"),
+            Some(Value::Float(0.0))
+        );
+
+        let dhw = with(
+            answer.clone(),
+            &[
+                running.clone(),
+                ("heating.dhw.charging", "active", json!(true)),
+            ],
+        );
+        assert_eq!(
+            read(&dhw, "heating_power_estimated"),
+            Some(Value::Float(0.0))
+        );
+        assert_eq!(
+            read(&dhw, "dhw_power_estimated"),
+            Some(Value::Float(1200.0))
+        );
+
+        // A small lift never gives a negative power.
+        let mild = with(
+            answer,
+            &[
+                running,
+                ("heating.sensors.temperature.outside", "value", json!(27.0)),
+            ],
+        );
+        assert_eq!(
+            read(&mild, "heating_power_estimated"),
+            Some(Value::Float(0.0))
+        );
+    }
+
+    #[test]
+    fn without_coefficients_nothing_is_estimated() {
+        let (features, layout) = layout();
+        assert!(
+            devices_of(&layout)[0]
+                .point("heating_power_estimated")
+                .is_none()
+        );
+        assert_eq!(
+            reading(&features, &layout, "pac", "dhw_power_estimated"),
+            None
+        );
+        // Nor when a reading the estimate needs is missing.
+        let bare = Features::read(&json!({ "data": [
+            { "feature": "heating.sensors.temperature.outside", "properties": { "value": { "value": 5.0 } } }
+        ] }));
+        let layout = Layout::from(&bare, None, Some(&COEFFICIENTS));
+        assert!(!layout.signature().iter().any(|p| p.ends_with("_estimated")));
+    }
+
+    #[test]
+    fn impossible_coefficients_are_refused() {
+        assert!(COEFFICIENTS.check().is_ok());
+        for wrong in [
+            Estimate {
+                dhw_kw: f64::NAN,
+                ..COEFFICIENTS
+            },
+            Estimate {
+                dhw_kw: -1.0,
+                ..COEFFICIENTS
+            },
+            Estimate {
+                heating_kw_per_k: 5.0,
+                ..COEFFICIENTS
+            },
+            Estimate {
+                heating_kw: 100.0,
+                ..COEFFICIENTS
+            },
+        ] {
+            assert!(wrong.check().is_err(), "{wrong:?}");
+        }
+    }
+
+    #[test]
+    fn the_heating_curve_and_back_up_heater_are_read() {
+        let (features, layout) = layout();
+        let read = |n: &str, k: &str| reading(&features, &layout, n, k);
+        assert_eq!(read("circuit0", "curve_slope"), Some(Value::Float(0.5)));
+        assert_eq!(read("circuit1", "curve_slope"), Some(Value::Float(0.3)));
+        assert_eq!(read("circuit1", "curve_shift"), Some(Value::Float(0.0)));
+        assert_eq!(
+            read("pac", "heating_rod_runtime_1"),
+            Some(Value::Float(434_896.0))
+        );
+        // Read only: the curve is not changed from Moli yet.
+        let devices = devices_of(&layout);
+        assert!(!devices[1].point("curve_slope").unwrap().access.write);
     }
 }

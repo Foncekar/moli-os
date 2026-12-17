@@ -569,5 +569,12 @@
   "pilotes.vicare.commande_refusee": "the Viessmann cloud refuses the order ({why})",
   "pilotes.vicare.identifiants_manquants": "no Viessmann credentials: store the application key, and the ViCare account's e-mail and password with \"moli-os secrets set {instance} {client}\", \"… {user}\" and \"… {password}\", then restart Moli",
   "pilotes.vicare.identifiants_refuses": "the Viessmann cloud refuses these credentials or this key ({error}): fix them with \"moli-os secrets set {instance} …\" (and check the key's redirect address), trying again in 30 minutes",
-  "pilotes.vicare.injoignable": "Viessmann cloud unreachable ({error}), trying again in 2 minutes 30"
+  "pilotes.vicare.injoignable": "Viessmann cloud unreachable ({error}), trying again in 2 minutes 30",
+  "pilotes.vicare.puissance_chauffage_estimee": "Heating power (estimated)",
+  "pilotes.vicare.puissance_ecs_estimee": "Hot water power (estimated)",
+  "pilotes.vicare.estimation_invalide": "impossible Viessmann estimate coefficients: check [driver.options.estimate] (powers in kW, finite numbers)",
+  "pilotes.vicare.courbe_pente": "Heating curve slope",
+  "pilotes.vicare.courbe_decalage": "Heating curve shift",
+  "pilotes.vicare.appoint_niveau1": "Electric back-up heater, time at stage 1",
+  "pilotes.vicare.appoint_niveau2": "Electric back-up heater, time at stage 2"
 }

@@ -35,6 +35,10 @@ Les compteurs cumulés deviennent des **kWh et des euros heure par heure**, gard
     compté hors ligne ni pendant un arrêt de Moli). Pour les prises Tuya, dont `add_ele`
     repart de zéro à chaque envoi et n'est pas un compteur fiable.
   - `estimate = true` (appareil seulement, sans `integrate` ni `power`) : une **lumière connectée** qui ne mesure rien ; `point` = un point de la lampe ou d'un luminaire `lumieres:…`. Moli estime sa puissance d'après le profil mesuré de son modèle (powercalc, licence MIT, condensé par `scripts/light-profiles.py` dans `crates/moli-energy/src/estimate.rs` : LCA006, LTW001, LWA017, L530) : luminosité, blanc ou couleur, veille éteinte, **0 quand elle est coupée au mur** ; un luminaire = la somme de ses ampoules. Comptée dans le temps comme `integrate`, jamais ajoutée aux totaux, `estimated: true` dans l'API, « ≈ estimé » à l'écran. Modèle inconnu : pas d'estimation (jamais de chiffre inventé).
+    Avec `integrate = true` : `point` est une **puissance qu'un pilote estime** (par exemple
+    `vicare:pac/heating_power_estimated`, une pompe à chaleur dont le cloud ne donne pas la
+    conso, d'après des coefficients calés par le propriétaire) : intégrée comme une prise,
+    gardée heure par heure dans `energy.db`, affichée « ≈ estimé » comme une lumière.
   - Pas repris de HA : ses capteurs « powercalc » (estimations, pas des mesures).
   - `feeds = ["<device id>"]` : les appareils qu'un compteur alimente (par exemple le
     circuit d'une clim → cette clim) : leur carte montre sa puissance (« circuit partagé »
@@ -111,3 +115,42 @@ daily_minutes = 120                      # au moins, par cycle, complété en he
   de la pince : comportement « heures creuses ». Un relais bougé à la main recommence la
   durée minimale. Une charge dont le relais commande la bobine d'un contacteur (sur « Auto »)
   convient telle quelle.
+
+## Conseil de courbe de chauffe (`crates/moli-heating`)
+
+Pour chaque circuit de chauffage, Moli dit comment bouger sa courbe (pente, décalage) pour que
+ses pièces soient à la température voulue. **Conseil seulement** : la courbe se change par une
+personne, dans l'application de la pompe à chaleur. Moli le fait tourner tout seul, instance
+`chauffage`, dès que `[heating]` existe : un appareil `chauffage:<id>` par circuit.
+
+```toml
+[heating]
+outside = "vicare:pac/outside_temperature"
+# heating_limit = 15        # au-dessus (moyenne du jour, °C), pas un jour de chauffe
+
+[[heating.circuit]]
+id = "etage"                 # jamais renommé
+name = "Étage (radiateurs)"
+device = "vicare:circuit0"   # ses points curve_slope, curve_shift et mode sont lus
+target = 20.0                # °C voulus dans les pièces
+rooms = ["z2m:aabbccddeeff/temperature", "z2m:112233445566/temperature"]
+settle_days = 3              # radiateurs ; un plancher : environ 7
+```
+
+- **Jours étudiés** : les 21 derniers jours, depuis le dernier changement de courbe plus
+  `settle_days` (le temps qu'il se voie) ; un jour compte si le circuit a chauffé au moins 80 %
+  du jour (mode `dhwAndHeating`, `heating`…) et si l'extérieur y est sous `heating_limit`. Pièces :
+  la **médiane** des capteurs du circuit (une pièce à part, une salle de bain chauffée autrement,
+  ne la tire pas).
+- **Règle** (déterministe, testée, `advice.rs`) : au moins 5 jours. Température des pièces
+  ajustée sur l'extérieur, lue au jour le plus froid et au plus doux. Plus froid par grand froid
+  que par temps doux (écart > 0,6 K, extérieur ayant bougé d'au moins 4 K) : pente + 0,1 ;
+  l'inverse : pente − 0,1, jamais si le grand froid est sous la cible. Puis le niveau (temps
+  doux si la pente bouge, sinon la moyenne) : décalage ± 1 (± 2 au-delà de 1,2 K), bande morte
+  0,3 K. **Le confort d'abord** : jamais un décalage à la baisse quand le grand froid est déjà
+  sous la cible. Un pas à la fois, puis attendre.
+- **Points** : `verdict` (`pas_assez`, `bon`, `changer`), `message` (la phrase à lire),
+  `suggested_slope`, `suggested_shift`, `room_cold`, `room_mild`, `days`, `saving_pct`
+  (chauffage gagné ou perdu, ≈ : la pièce bouge d'environ la moitié de l'eau, sur les pertes
+  pièce − extérieur). Lecture seule.
+- Les chiffres sont ceux de l'historique (30 jours) : en début de saison, « pas assez de jours ».

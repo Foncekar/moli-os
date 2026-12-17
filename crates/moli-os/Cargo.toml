@@ -19,6 +19,7 @@ moli-host.workspace = true
 moli-history.workspace = true
 moli-profile.workspace = true
 moli-energy.workspace = true
+moli-heating.workspace = true
 moli-tuya.workspace = true
 moli-reolink.workspace = true
 moli-sonos.workspace = true

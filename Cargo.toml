@@ -21,6 +21,7 @@ moli-host = { path = "crates/moli-host" }
 moli-history = { path = "crates/moli-history" }
 moli-profile = { path = "crates/moli-profile" }
 moli-energy = { path = "crates/moli-energy" }
+moli-heating = { path = "crates/moli-heating" }
 moli-tuya = { path = "crates/moli-tuya" }
 moli-net = { path = "crates/moli-net" }
 moli-reolink = { path = "crates/moli-reolink" }

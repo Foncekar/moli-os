@@ -43,6 +43,10 @@ pub struct Config {
     /// Energy meters and tariff (absent: no energy tracking).
     #[serde(default)]
     pub energy: Option<moli_energy::Config>,
+    /// Heating curve advice per circuit, from the rooms' sensors (absent:
+    /// none). Moli runs it as instance `chauffage`.
+    #[serde(default)]
+    pub heating: Option<moli_heating::Config>,
     /// Light fixtures: bulbs and the relay that feeds them, as one light
     /// (D12). Moli runs them as instance `lumieres`.
     #[serde(default, rename = "fixture")]
@@ -304,6 +308,7 @@ impl Config {
                 "automations",
                 moli_energy::points::INSTANCE,
                 moli_energy::load::INSTANCE,
+                moli_heating::INSTANCE,
                 moli_lights::INSTANCE,
                 moli_api::PEOPLE_INSTANCE,
             ]
@@ -323,6 +328,11 @@ impl Config {
             energy
                 .check()
                 .map_err(|e| anyhow::anyhow!("[energy] {e}"))?;
+        }
+        if let Some(heating) = &self.heating {
+            heating
+                .check()
+                .map_err(|e| anyhow::anyhow!("[heating] {e}"))?;
         }
         moli_lights::check(&self.fixtures).map_err(|e| anyhow::anyhow!("[[fixture]] {e}"))?;
         Ok(())

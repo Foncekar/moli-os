@@ -1,7 +1,7 @@
 // What each part of the house drew, bucket by bucket (an hour, a day…),
 // from an energy report (/api/energy/series): the circuits (net of the
 // appliances measured inside them), the appliances, the lights (estimated,
-// together), and the rest of the house. The parts add up to the house's
+// together; another estimated appliance stands alone, « ≈ »), and the rest of the house. The parts add up to the house's
 // total (its main clamp, else the Linky): nothing counted twice.
 
 import { t } from '../../lib/i18n.svelte.js';
@@ -15,8 +15,8 @@ export function deviceSeries(meters) {
   const grid = meters.filter((m) => m.role === 'grid');
   const circuits = meters.filter((m) => m.role === 'circuit');
   const appliances = meters.filter((m) => m.role === 'appliance');
-  const lights = appliances.filter((a) => a.estimated);
-  const measured = appliances.filter((a) => !a.estimated);
+  const lights = appliances.filter((a) => a.light);
+  const measured = appliances.filter((a) => !a.light);
   const k = (b, id) => b.meters[id]?.kwh ?? 0;
   const top = whole ? (b) => k(b, whole.id) : grid.length ? (b) => grid.reduce((t, g) => t + k(b, g.id), 0) : null;
   const paid = whole ? (b) => b.meters[whole.id]?.cost : grid.length ? (b) => grid.reduce((t, g) => t + (b.meters[g.id]?.cost ?? 0), 0) : null;
@@ -27,7 +27,7 @@ export function deviceSeries(meters) {
     const inner = appliances.filter((a) => a.within === m.id);
     parts.push({ id: m.id, name: m.name, color: PALETTE[n++ % PALETTE.length], kwh: (b) => Math.max(0, k(b, m.id) - inner.reduce((t, a) => t + k(b, a.id), 0)) });
   }
-  for (const a of measured) parts.push({ id: a.id, name: a.name, color: PALETTE[n++ % PALETTE.length], kwh: (b) => k(b, a.id) });
+  for (const a of measured) parts.push({ id: a.id, name: a.name, estimated: a.estimated, color: PALETTE[n++ % PALETTE.length], kwh: (b) => k(b, a.id) });
   if (lights.length) parts.push({ id: '__lights', name: t('energie.lumieres'), estimated: true, color: LIGHTS, kwh: (b) => lights.reduce((t, a) => t + k(b, a.id), 0) });
   if (top) {
     const others = [...parts];

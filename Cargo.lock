@@ -1307,6 +1307,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "moli-heating"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "moli-core",
+ "moli-history",
+ "moli-i18n",
+ "moli-runtime",
+ "serde",
+ "tokio",
+ "toml",
+ "tracing",
+]
+
+[[package]]
 name = "moli-helpers"
 version = "0.1.0"
 dependencies = [
@@ -1494,6 +1509,7 @@ dependencies = [
  "moli-energy",
  "moli-esphome",
  "moli-frigate",
+ "moli-heating",
  "moli-helpers",
  "moli-history",
  "moli-host",

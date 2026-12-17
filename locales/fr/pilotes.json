@@ -569,5 +569,12 @@
   "pilotes.vicare.commande_refusee": "le cloud Viessmann refuse la commande ({why})",
   "pilotes.vicare.identifiants_manquants": "pas d'identifiants Viessmann : ranger la clé d'application, l'e-mail et le mot de passe du compte ViCare avec \"moli-os secrets set {instance} {client}\", \"… {user}\" et \"… {password}\", puis relancer Moli",
   "pilotes.vicare.identifiants_refuses": "le cloud Viessmann refuse ces identifiants ou cette clé ({error}) : les corriger avec \"moli-os secrets set {instance} …\" (et vérifier l'adresse de redirection de la clé), nouvel essai dans 30 minutes",
-  "pilotes.vicare.injoignable": "cloud Viessmann injoignable ({error}), nouvel essai dans 2 minutes 30"
+  "pilotes.vicare.injoignable": "cloud Viessmann injoignable ({error}), nouvel essai dans 2 minutes 30",
+  "pilotes.vicare.puissance_chauffage_estimee": "Puissance chauffage (estimée)",
+  "pilotes.vicare.puissance_ecs_estimee": "Puissance eau chaude (estimée)",
+  "pilotes.vicare.estimation_invalide": "coefficients d'estimation Viessmann impossibles : vérifier [driver.options.estimate] (puissances en kW, nombres finis)",
+  "pilotes.vicare.courbe_pente": "Pente de la courbe de chauffe",
+  "pilotes.vicare.courbe_decalage": "Décalage de la courbe de chauffe",
+  "pilotes.vicare.appoint_niveau1": "Appoint électrique, durée au niveau 1",
+  "pilotes.vicare.appoint_niveau2": "Appoint électrique, durée au niveau 2"
 }

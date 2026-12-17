@@ -23,7 +23,7 @@ use serde::Deserialize;
 use serde_json::Value as Json;
 use tokio::time::Instant;
 
-pub use model::{Features, Layout, Site};
+pub use model::{Estimate, Features, Layout, Site};
 
 const CLIENT_ID: &str = "client_id";
 const USERNAME: &str = "username";
@@ -57,6 +57,10 @@ pub struct Config {
     /// portal, when it is not the ViCare application's own.
     #[serde(default)]
     pub redirect_uri: Option<String>,
+    /// The owner's coefficients to estimate the electrical power (the cloud
+    /// gives none): without them, nothing is estimated.
+    #[serde(default)]
+    pub estimate: Option<Estimate>,
 }
 
 #[derive(Debug)]
@@ -329,6 +333,7 @@ struct Session {
     cloud: Cloud,
     installation: Option<u64>,
     site: Option<Site>,
+    estimate: Option<Estimate>,
     layout: Layout,
     published: Vec<String>,
     ids: Vec<moli_core::DeviceId>,
@@ -372,7 +377,7 @@ impl Session {
             Ok(features) => {
                 self.failures = 0;
                 let model = self.site.as_ref().and_then(|s| s.model.clone());
-                let fresh = Layout::from(&features, model.as_deref());
+                let fresh = Layout::from(&features, model.as_deref(), self.estimate.as_ref());
                 if fresh.signature() != self.published {
                     let devices = fresh.devices(ctx.instance(), |n| ctx.device_id(n));
                     self.ids = devices.iter().map(|d| d.id.clone()).collect();
@@ -462,6 +467,9 @@ impl Session {
 }
 
 async fn run(driver: &Vicare, ctx: &mut DriverCtx) -> anyhow::Result<()> {
+    if let Some(Err(e)) = driver.config.estimate.as_ref().map(Estimate::check) {
+        bail!(e);
+    }
     let (Some(client_id), Some(username), Some(password)) = (
         ctx.secret(CLIENT_ID),
         ctx.secret(USERNAME),
@@ -491,6 +499,7 @@ async fn run(driver: &Vicare, ctx: &mut DriverCtx) -> anyhow::Result<()> {
         },
         installation: driver.config.installation,
         site: None,
+        estimate: driver.config.estimate,
         layout: Layout::default(),
         published: Vec::new(),
         ids: Vec::new(),

@@ -66,9 +66,12 @@ pub struct MeterInfo {
     /// Devices it feeds (their cards show its power).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub feeds: Vec<String>,
-    /// Estimated from the light's model, not measured.
+    /// Estimated, not measured (a light's model, or a driver's estimate).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub estimated: bool,
+    /// A smart light (estimated from its model): shown with the lights.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub light: bool,
 }
 
 /// The supplier's meter right now (`[energy.live]`).
@@ -216,7 +219,7 @@ impl Energy {
             .meters
             .iter()
             .map(|m| {
-                let power = if m.estimate {
+                let power = if m.estimates_light() {
                     device_of(&m.point)
                         .and_then(|d| estimate::watts(hub, &d))
                         .map(|w| (w, now_ms()))
@@ -236,6 +239,7 @@ impl Energy {
                     within: m.within.clone(),
                     feeds: m.feeds.clone(),
                     estimated: m.estimate,
+                    light: m.estimates_light(),
                 }
             })
             .collect()
@@ -540,7 +544,7 @@ impl Recorder {
             .meters
             .iter()
             .enumerate()
-            .filter(|(_, m)| !m.estimate)
+            .filter(|(_, m)| !m.estimates_light())
             .map(|(i, m)| (m.point.clone(), i))
             .collect();
         Self {
@@ -569,7 +573,7 @@ impl Recorder {
             .meters
             .iter()
             .enumerate()
-            .filter(|(_, m)| m.estimate)
+            .filter(|(_, m)| m.estimates_light())
         {
             let Some(device) = device_of(&m.point) else {
                 continue;
@@ -608,7 +612,7 @@ impl Recorder {
                         }
                     }
                     Ok(Event::DeviceUpserted { device }) => {
-                        if self.config.meters.iter().any(|m| m.estimate) {
+                        if self.config.meters.iter().any(MeterConfig::estimates_light) {
                             self.index_estimates();
                         }
                         // Its units may have changed: look them up again.
@@ -648,7 +652,7 @@ impl Recorder {
             .config
             .meters
             .iter()
-            .filter(|m| m.estimate)
+            .filter(|m| m.estimates_light())
             .filter_map(|m| device_of(&m.point))
             .collect();
         for device in lights {
