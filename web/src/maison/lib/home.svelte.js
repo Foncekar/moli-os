@@ -209,6 +209,12 @@ const LIGHTISH = /lumi|lamp|light|spot|plafon|applique|ampoule|globe|suspension|
 const NOT_LIGHT = /vmc|ventil|pompe|prise|chauffe|\bfan\b|pump|heater|outlet|socket/i;
 const has = (d, key, write = false) => d.points.some((p) => p.key === key && (!write || p.access?.write));
 
+/** Heating-curve advisers: devices that carry a verdict and a suggested slope. */
+export const curveAdvisers = () =>
+  Object.values(hub.devices)
+    .filter((d) => has(d, 'verdict') && has(d, 'suggested_slope'))
+    .sort((a, b) => a.id.localeCompare(b.id));
+
 /** What a device is, for choosing how to show it. */
 export function deviceKind(d) {
   if (!d) return 'unknown';

@@ -561,6 +561,7 @@
   "pilotes.vicare.ecs_consigne": "Consigne eau chaude",
   "pilotes.vicare.ecs_consigne2": "Consigne eau chaude 2",
   "pilotes.vicare.ecs_charge_unique": "Charge unique de l'eau chaude",
+  "pilotes.vicare.ecs_programme": "Programme de l'eau chaude",
   "pilotes.vicare.pompe_a_chaleur": "Pompe à chaleur",
   "pilotes.vicare.circuit": "Circuit de chauffage {n}",
   "pilotes.vicare.mode": "Mode",

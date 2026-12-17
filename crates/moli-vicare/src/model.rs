@@ -148,6 +148,8 @@ enum Shape {
     Bool,
     /// `"on"` / `"off"`.
     On,
+    /// Any JSON (a schedule), as its text.
+    Json,
 }
 
 /// How a point is written.
@@ -162,6 +164,8 @@ enum Order {
     Mode,
     /// `activate` / `deactivate`.
     Toggle,
+    /// `setSchedule` with the JSON the point's text holds.
+    Schedule,
 }
 
 /// A heat pump draws less than this: above, the coefficients are wrong.
@@ -287,6 +291,7 @@ impl Point {
             Shape::Text => value.as_str().map(Value::from),
             Shape::Bool => value.as_bool().map(Value::Bool),
             Shape::On => value.as_str().map(|s| Value::Bool(s == "on")),
+            Shape::Json => Some(Value::from(value.to_string().as_str())),
         }
     }
 
@@ -300,6 +305,11 @@ impl Point {
             (Order::Mode, Value::Text(mode)) => ("setMode", json!({ "mode": &**mode })),
             (Order::Toggle, Value::Bool(true)) => ("activate", json!({})),
             (Order::Toggle, Value::Bool(false)) => ("deactivate", json!({})),
+            (Order::Schedule, Value::Text(text)) => {
+                let schedule: Json = serde_json::from_str(text).ok()?;
+                schedule.is_object().then_some(())?;
+                ("setSchedule", json!({ "newSchedule": schedule }))
+            }
             _ => return None,
         };
         Some(Request {
@@ -401,7 +411,7 @@ impl Points<'_> {
                 max: None,
                 step: None,
             },
-            Shape::Text => Kind::Text,
+            Shape::Text | Shape::Json => Kind::Text,
             Shape::Bool | Shape::On => Kind::Binary,
         };
         self.list.push(Self::point(def, kind, None));
@@ -426,6 +436,10 @@ impl Points<'_> {
                 self.features.command(&def.feature, "activate")?;
                 self.features.command(&def.feature, "deactivate")?;
                 Some(Kind::Binary)
+            }
+            Order::Schedule => {
+                self.features.command(&def.feature, "setSchedule")?;
+                Some(Kind::Text)
             }
         }
     }
@@ -743,6 +757,18 @@ fn hot_water(pts: &mut Points<'_>) {
         },
         Order::Toggle,
     );
+    pts.control(
+        Def {
+            key: "dhw_schedule",
+            label: moli_i18n::tr!("pilotes.vicare.ecs_programme"),
+            feature: "heating.dhw.schedule".into(),
+            property: "entries",
+            shape: Shape::Json,
+            unit: None,
+            semantic: Semantic::Config,
+        },
+        Order::Schedule,
+    );
 }
 
 fn circuit(features: &Features, n: u32) -> Group {
@@ -1026,6 +1052,19 @@ mod tests {
         assert_eq!(order.feature, "heating.dhw.temperature.main");
         assert_eq!(order.action, "setTargetTemperature");
         assert_eq!(order.body, json!({ "temperature": 55.0 }));
+
+        let week = r#"{"mon":[{"start":"15:00","end":"16:50","mode":"normal","position":0}]}"#;
+        let order = layout
+            .request("pac", "dhw_schedule", &Value::from(week))
+            .unwrap();
+        assert_eq!(order.feature, "heating.dhw.schedule");
+        assert_eq!(order.action, "setSchedule");
+        assert_eq!(order.body["newSchedule"]["mon"][0]["end"], "16:50");
+        assert!(
+            layout
+                .request("pac", "dhw_schedule", &Value::from("pas du json"))
+                .is_none()
+        );
 
         let order = layout
             .request("circuit1", "comfort_temperature", &Value::Int(21))

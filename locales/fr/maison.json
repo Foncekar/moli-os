@@ -270,5 +270,14 @@
   "maison.chauffage.confort_activer": "Activer le confort",
   "maison.chauffage.confort_actif": "Confort activé",
   "maison.chauffage.confort_action": "Confort {name}",
-  "maison.chauffage.action_consigne": "{what} {name}"
+  "maison.chauffage.action_consigne": "{what} {name}",
+  "maison.chauffage.conso": "Conso estimée",
+  "maison.chauffage.conso_chauffage": "Chauffage",
+  "maison.chauffage.conso_ecs": "Eau chaude",
+  "maison.chauffage.conso_jour": "{name} aujourd'hui",
+  "maison.chauffage.pente": "Pente",
+  "maison.chauffage.decalage": "Décalage",
+  "maison.chauffage.conseil_titre": "Conseil de courbe · {name}",
+  "maison.chauffage.piece_froid": "Pièce par grand froid",
+  "maison.chauffage.piece_doux": "Pièce par temps doux"
 }

@@ -270,5 +270,14 @@
   "maison.chauffage.confort_activer": "Turn comfort on",
   "maison.chauffage.confort_actif": "Comfort on",
   "maison.chauffage.confort_action": "Comfort {name}",
-  "maison.chauffage.action_consigne": "{what} {name}"
+  "maison.chauffage.action_consigne": "{what} {name}",
+  "maison.chauffage.conso": "Estimated use",
+  "maison.chauffage.conso_chauffage": "Heating",
+  "maison.chauffage.conso_ecs": "Hot water",
+  "maison.chauffage.conso_jour": "{name} today",
+  "maison.chauffage.pente": "Slope",
+  "maison.chauffage.decalage": "Shift",
+  "maison.chauffage.conseil_titre": "Curve advice · {name}",
+  "maison.chauffage.piece_froid": "Room in hard cold",
+  "maison.chauffage.piece_doux": "Room in mild weather"
 }

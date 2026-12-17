@@ -1,5 +1,5 @@
 <script>
-  import { device, value, act, nameOf, reachable, num } from '../lib/home.svelte.js';
+  import { device, value, act, nameOf, reachable, num, curveAdvisers } from '../lib/home.svelte.js';
   import { t } from '../../lib/i18n.svelte.js';
   import Icon from './Icon.svelte';
 
@@ -10,6 +10,8 @@
 
   const isPac = $derived(!!d?.points?.some((p) => p.key === 'compressor_active'));
   const isCircuit = $derived(!isPac && !!d?.points?.some((p) => p.key === 'mode' && p.access?.write) && !!d?.points?.some((p) => p.key === 'comfort_temperature'));
+
+  const alerts = $derived(isPac ? curveAdvisers().filter((a) => value(a.id, 'verdict') === 'changer' && value(a.id, 'message')) : []);
 
   const outside = $derived(value(id, 'outside_temperature'));
   const dhwTemp = $derived(value(id, 'dhw_temperature'));
@@ -114,6 +116,9 @@
         <Icon name="flash" size={16} />{dhwBoost ? t('maison.chauffage.charge_unique_en_cours') : t('maison.chauffage.charge_unique')}
       </button>
     </div>
+    {#each alerts as a (a.id)}
+      <p class="advice"><b>{nameOf(a.id)}</b> · {value(a.id, 'message')}</p>
+    {/each}
   {:else if isCircuit}
     <div class="facts">
       <div class="fact">
@@ -187,6 +192,10 @@
   .sub {
     font-size: 12.5px;
     color: var(--ink-3);
+  }
+  .advice {
+    font-size: 12.5px;
+    color: var(--warm-ink);
   }
   .facts {
     display: flex;

@@ -561,6 +561,7 @@
   "pilotes.vicare.ecs_consigne": "Hot water set point",
   "pilotes.vicare.ecs_consigne2": "Hot water set point 2",
   "pilotes.vicare.ecs_charge_unique": "One-time hot water charge",
+  "pilotes.vicare.ecs_programme": "Hot water schedule",
   "pilotes.vicare.pompe_a_chaleur": "Heat pump",
   "pilotes.vicare.circuit": "Heating circuit {n}",
   "pilotes.vicare.mode": "Mode",

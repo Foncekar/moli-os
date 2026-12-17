@@ -1,5 +1,7 @@
 <script>
-  import { hub, device, deviceKind, value, act, nameOf, reachable, num } from '../lib/home.svelte.js';
+  import { hub, device, deviceKind, value, act, nameOf, reachable, num, curveAdvisers } from '../lib/home.svelte.js';
+  import { onMount } from 'svelte';
+  import { energy, useEnergy, kwh, watts } from '../lib/energy-live.svelte.js';
   import { t } from '../../lib/i18n.svelte.js';
   import Icon from '../ui/Icon.svelte';
   import Spark from '../ui/infra/Spark.svelte';
@@ -7,6 +9,11 @@
   const heaters = $derived(Object.values(hub.devices).filter((d) => deviceKind(d) === 'heating'));
   const pacs = $derived(heaters.filter((d) => d.points.some((p) => p.key === 'compressor_active')));
   const circuits = $derived(heaters.filter((d) => !pacs.includes(d)).sort((a, b) => a.id.localeCompare(b.id)));
+
+  onMount(useEnergy);
+  const advisers = $derived(curveAdvisers());
+  const meters = (id) => (energy.summary?.meters ?? []).filter((m) => m.power?.startsWith(`${id}/`));
+  const VERDICTS = ['pas_assez', 'bon', 'changer'];
 
   const MODES = ['dhw', 'dhwAndHeating', 'standby'];
   const PROGRAMS = ['comfort', 'normal', 'reduced', 'standby'];
@@ -93,6 +100,17 @@
           {@render fact(t('maison.chauffage.cop_total'), num(value(id, 'cop_total'), 1))}
         </div>
 
+        {#if value(id, 'heating_power_estimated') != null || value(id, 'dhw_power_estimated') != null}
+          <h3>{t('maison.chauffage.conso')} <small class="muted">{t('energie.estime')}</small></h3>
+          <div class="facts">
+            {@render fact(t('maison.chauffage.conso_chauffage'), watts(value(id, 'heating_power_estimated')))}
+            {@render fact(t('maison.chauffage.conso_ecs'), watts(value(id, 'dhw_power_estimated')))}
+            {#each meters(id) as m (m.id)}
+              {@render fact(t('maison.chauffage.conso_jour', { name: m.name }), `${kwh(energy.summary?.today?.meters?.[m.id]?.kwh ?? 0)} kWh`)}
+            {/each}
+          </div>
+        {/if}
+
         <h3>{t('maison.chauffage.eau_chaude')}</h3>
         <div class="row">
           {@render setpoint(id, 'dhw_target', t('maison.chauffage.consigne_ecs'))}
@@ -128,6 +146,8 @@
           {#if value(id, 'room_temperature') != null}{@render fact(t('maison.chauffage.piece'), deg(value(id, 'room_temperature')))}{/if}
           {#if value(id, 'supply_temperature') != null}{@render fact(t('maison.chauffage.depart'), deg(value(id, 'supply_temperature')))}{/if}
           {#if value(id, 'flow_target') != null}{@render fact(t('maison.chauffage.consigne_depart'), deg(value(id, 'flow_target')))}{/if}
+          {#if value(id, 'curve_slope') != null}{@render fact(t('maison.chauffage.pente'), num(value(id, 'curve_slope'), 1))}{/if}
+          {#if value(id, 'curve_shift') != null}{@render fact(t('maison.chauffage.decalage'), `${value(id, 'curve_shift') > 0 ? '+' : ''}${num(value(id, 'curve_shift'))}`)}{/if}
           {#if value(id, 'circulation_pump') != null}
             {@render fact(t('maison.chauffage.pompe'), value(id, 'circulation_pump') ? t('commun.oui') : t('commun.non'))}
           {/if}
@@ -163,6 +183,21 @@
             </button>
           </div>
         {/if}
+      </section>
+    {/each}
+
+    {#each advisers as a (a.id)}
+      {@const id = a.id}
+      {@const verdict = value(id, 'verdict')}
+      <section class="card advice {VERDICTS.includes(verdict) ? verdict : ''}" class:unreachable={!reachable(id)}>
+        <div class="card-head">
+          <h2><Icon name="radiator" size={18} />{t('maison.chauffage.conseil_titre', { name: nameOf(id) })}</h2>
+        </div>
+        {#if value(id, 'message')}<p class="message">{value(id, 'message')}</p>{/if}
+        <div class="facts">
+          {#if value(id, 'room_cold') != null}{@render fact(t('maison.chauffage.piece_froid'), deg(value(id, 'room_cold')))}{/if}
+          {#if value(id, 'room_mild') != null}{@render fact(t('maison.chauffage.piece_doux'), deg(value(id, 'room_mild')))}{/if}
+        </div>
       </section>
     {/each}
   </div>
@@ -309,6 +344,20 @@
   .pill:disabled {
     opacity: 0.6;
     cursor: default;
+  }
+  .advice.changer {
+    box-shadow: inset 3px 0 0 var(--warm-ink);
+  }
+  .advice.changer .message {
+    color: var(--warm-ink);
+    font-weight: 600;
+  }
+  .advice.pas_assez {
+    opacity: 0.75;
+  }
+  .message {
+    font-size: 14px;
+    color: var(--ink-2);
   }
   .sparks {
     display: grid;
